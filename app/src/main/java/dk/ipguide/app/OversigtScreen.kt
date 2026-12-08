@@ -26,7 +26,8 @@ fun OversigtScreen(
     onGoToStep1: () -> Unit,
     onGoToStep2: () -> Unit,
     onGoToStep3: () -> Unit,
-    onSaveDraft: () -> Unit
+    onSaveDraft: () -> Unit,
+    onProceedToPayment: () -> Unit
 ) {
     val context = LocalContext.current
     val validation = draft.validate()
@@ -102,7 +103,7 @@ fun OversigtScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Card 1: Varemærkeoplysninger (US03, US09)
+            // Varemærkeoplysninger (US03, US09)
             SummarySectionCard(
                 title = "1. Varemærkeoplysninger",
                 onEdit = onGoToStep1,
@@ -116,7 +117,7 @@ fun OversigtScreen(
                 }
             )
 
-            // Card 2: Valgte Vareklasser (US04, US09)
+            // Valgte Vareklasser (US04, US09)
             SummarySectionCard(
                 title = "2. Valgte Vareklasser",
                 onEdit = onGoToStep2,
@@ -133,7 +134,7 @@ fun OversigtScreen(
                 }
             )
 
-            // Card 3: Ansøgeroplysninger (US05, US09)
+            // Ansøgeroplysninger (US05, US09)
             SummarySectionCard(
                 title = "3. Ansøgeroplysninger",
                 onEdit = onGoToStep3,
@@ -151,6 +152,18 @@ fun OversigtScreen(
                     Text("E-mail: ${draft.applicantEmail.ifBlank { "[Mangler]" }}", fontSize = 12.sp, color = if (draft.isEmailValid()) PvsTextSecondary else StatusRed)
                 }
             )
+
+            if (draft.hasRepresentative) {
+                SummarySectionCard(
+                    title = "4. Fuldmægtig / Agent",
+                    onEdit = onGoToStep3,
+                    content = {
+                        Text("Navn/Firma: ${draft.representativeName.ifBlank { "[Mangler]" }}", fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                        Text("E-mail: ${draft.representativeEmail.ifBlank { "[Ikke angivet]" }}", fontSize = 12.sp, color = PvsTextSecondary)
+                        Text("Telefon: ${draft.representativePhone.ifBlank { "[Ikke angivet]" }}", fontSize = 12.sp, color = PvsTextSecondary)
+                    }
+                )
+            }
         }
 
         Surface(
@@ -164,11 +177,8 @@ fun OversigtScreen(
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                // PDF Export Button (US10)
                 Button(
-                    onClick = {
-                        PdfExporter.generateAndSharePdf(context, draft)
-                    },
+                    onClick = onProceedToPayment,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
@@ -178,8 +188,30 @@ fun OversigtScreen(
                         contentColor = Color.White
                     )
                 ) {
+                    Text("💳 Gå til betaling ➔", fontWeight = FontWeight.Bold)
+                }
+
+                // PDF Export Button (US10)
+                OutlinedButton(
+                    onClick = {
+                        PdfExporter.generateAndSharePdf(context, draft)
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(48.dp),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = PvsNavy)
+                ) {
                     Text("📥  Eksporter PDF", fontWeight = FontWeight.Bold)
                 }
+
+                Text(
+                    text = "Tip: Åbn filen i en PDF-fremviser eller gem på enheden",
+                    fontSize = 10.sp,
+                    color = PvsTextSecondary,
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedButton(
                     onClick = onSaveDraft,

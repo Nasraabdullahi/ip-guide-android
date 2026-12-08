@@ -63,7 +63,7 @@ fun NyAnsogningScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
-            // Field 1: Varemærkenavn
+            //  Varemærkenavn
             Text(
                 text = "Varemærkenavn *",
                 style = MaterialTheme.typography.titleSmall,
@@ -89,7 +89,7 @@ fun NyAnsogningScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Field 2: Type af mærke
+            // Type af mærke
             Text(
                 text = "Type af mærke *",
                 style = MaterialTheme.typography.titleSmall,
@@ -115,7 +115,7 @@ fun NyAnsogningScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Field 3: Beskrivelse
+            //  Beskrivelse
             Text(
                 text = "Beskrivelse *",
                 style = MaterialTheme.typography.titleSmall,

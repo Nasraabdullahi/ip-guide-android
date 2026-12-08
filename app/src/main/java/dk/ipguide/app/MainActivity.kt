@@ -20,8 +20,12 @@ enum class Screen {
     STEP_1_OPLYSNINGER,
     STEP_2_KLASSER,
     STEP_3_ANSOGER,
-    STEP_4_VALIDERING,
-    STEP_5_OVERSIGT,
+    STEP_4_FULDMAEGTIG,
+    STEP_5_VALIDERING,
+    STEP_6_OVERSIGT,
+    STEP_7_BESKYTTELSEPERIODE,
+    STEP_8_BETALING,
+    STEP_9_KVITTERING,
     IP_RIGHTS
 }
 
@@ -47,6 +51,7 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
     var currentScreen by remember { mutableStateOf(Screen.HOME) }
     val savedDrafts = remember { mutableStateListOf<ApplicationDraft>() }
     var activeDraft by remember { mutableStateOf<ApplicationDraft?>(null) }
+    var paidNow by remember { mutableStateOf(true) }
     val context = LocalContext.current
 
     fun saveActiveDraft() {
@@ -76,7 +81,7 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                 },
                 onOpenDraft = { draft ->
                     activeDraft = draft
-                    currentScreen = Screen.STEP_5_OVERSIGT
+                    currentScreen = Screen.STEP_6_OVERSIGT
                 },
                 onShowIpRights = { currentScreen = Screen.IP_RIGHTS }
             )
@@ -109,7 +114,7 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                 Step3AnsogerScreen(
                     draft = draft,
                     onBack = { currentScreen = Screen.STEP_2_KLASSER },
-                    onNext = { currentScreen = Screen.STEP_4_VALIDERING },
+                    onNext = { currentScreen = Screen.STEP_4_FULDMAEGTIG },
                     onSaveDraft = {
                         saveActiveDraft()
                         currentScreen = Screen.HOME
@@ -117,14 +122,11 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                 )
             } ?: run { currentScreen = Screen.HOME }
 
-            Screen.STEP_4_VALIDERING -> activeDraft?.let { draft ->
-                ValideringScreen(
+            Screen.STEP_4_FULDMAEGTIG -> activeDraft?.let { draft ->
+                Step4FuldmagtigScreen(
                     draft = draft,
                     onBack = { currentScreen = Screen.STEP_3_ANSOGER },
-                    onGoToStep1 = { currentScreen = Screen.STEP_1_OPLYSNINGER },
-                    onGoToStep2 = { currentScreen = Screen.STEP_2_KLASSER },
-                    onGoToStep3 = { currentScreen = Screen.STEP_3_ANSOGER },
-                    onNext = { currentScreen = Screen.STEP_5_OVERSIGT },
+                    onNext = { currentScreen = Screen.STEP_5_VALIDERING },
                     onSaveDraft = {
                         saveActiveDraft()
                         currentScreen = Screen.HOME
@@ -132,15 +134,63 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                 )
             } ?: run { currentScreen = Screen.HOME }
 
-            Screen.STEP_5_OVERSIGT -> activeDraft?.let { draft ->
+            Screen.STEP_5_VALIDERING -> activeDraft?.let { draft ->
+                ValideringScreen(
+                    draft = draft,
+                    onBack = { currentScreen = Screen.STEP_4_FULDMAEGTIG },
+                    onGoToStep1 = { currentScreen = Screen.STEP_1_OPLYSNINGER },
+                    onGoToStep2 = { currentScreen = Screen.STEP_2_KLASSER },
+                    onGoToStep3 = { currentScreen = Screen.STEP_3_ANSOGER },
+                    onNext = { currentScreen = Screen.STEP_6_OVERSIGT },
+                    onSaveDraft = {
+                        saveActiveDraft()
+                        currentScreen = Screen.HOME
+                    }
+                )
+            } ?: run { currentScreen = Screen.HOME }
+
+            Screen.STEP_6_OVERSIGT -> activeDraft?.let { draft ->
                 OversigtScreen(
                     draft = draft,
-                    onBack = { currentScreen = Screen.STEP_4_VALIDERING },
+                    onBack = { currentScreen = Screen.STEP_5_VALIDERING },
                     onGoToStep1 = { currentScreen = Screen.STEP_1_OPLYSNINGER },
                     onGoToStep2 = { currentScreen = Screen.STEP_2_KLASSER },
                     onGoToStep3 = { currentScreen = Screen.STEP_3_ANSOGER },
                     onSaveDraft = {
                         saveActiveDraft()
+                        currentScreen = Screen.HOME
+                    },
+                    onProceedToPayment = {
+                        currentScreen = Screen.STEP_7_BESKYTTELSEPERIODE
+                    }
+                )
+            } ?: run { currentScreen = Screen.HOME }
+
+            Screen.STEP_7_BESKYTTELSEPERIODE -> activeDraft?.let { draft ->
+                PeriodScreen(
+                    draft = draft,
+                    onBack = { currentScreen = Screen.STEP_6_OVERSIGT },
+                    onNext = { currentScreen = Screen.STEP_8_BETALING }
+                )
+            } ?: run { currentScreen = Screen.HOME }
+
+            Screen.STEP_8_BETALING -> activeDraft?.let { draft ->
+                PaymentScreen(
+                    draft = draft,
+                    onBack = { currentScreen = Screen.STEP_7_BESKYTTELSEPERIODE },
+                    onCompletePayment = { isPaidNow ->
+                        paidNow = isPaidNow
+                        currentScreen = Screen.STEP_9_KVITTERING
+                    }
+                )
+            } ?: run { currentScreen = Screen.HOME }
+
+            Screen.STEP_9_KVITTERING -> activeDraft?.let { draft ->
+                ReceiptScreen(
+                    draft = draft,
+                    paidNow = paidNow,
+                    onFinish = {
+                        activeDraft = null
                         currentScreen = Screen.HOME
                     }
                 )

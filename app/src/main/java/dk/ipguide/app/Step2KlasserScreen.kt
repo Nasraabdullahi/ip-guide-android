@@ -119,8 +119,31 @@ fun Step2KlasserScreen(
 
             Spacer(modifier = Modifier.height(4.dp))
 
+            var searchQuery by remember { mutableStateOf("") }
+            OutlinedTextField(
+                value = searchQuery,
+                onValueChange = { searchQuery = it },
+                placeholder = { Text("Søg i alle 45 Nice-klasser (f.eks. 'software', 'tøj', '9')...") },
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(8.dp),
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = Color.White
+                )
+            )
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            val filteredClasses = defaultNiceClasses.filter {
+                searchQuery.isBlank() ||
+                it.classNumber.toString().contains(searchQuery.trim(), ignoreCase = true) ||
+                it.title.contains(searchQuery.trim(), ignoreCase = true) ||
+                it.description.contains(searchQuery.trim(), ignoreCase = true)
+            }
+
             // Class selection checkboxes (US04)
-            defaultNiceClasses.forEach { niceClass ->
+            filteredClasses.forEach { niceClass ->
                 val isChecked = selectedClasses.contains(niceClass.classNumber)
 
                 Card(

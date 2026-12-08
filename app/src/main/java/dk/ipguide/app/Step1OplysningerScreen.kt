@@ -127,7 +127,7 @@ fun Step1OplysningerScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Field 2: Type af mærke
+            // Type af mærke
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -241,7 +241,7 @@ fun Step1OplysningerScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            // Field 3: Beskrivelse
+            //  Beskrivelse
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,

@@ -1,5 +1,6 @@
 package dk.ipguide.app
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -30,6 +31,10 @@ fun Step3AnsogerScreen(
     var name by remember { mutableStateOf(draft.applicantName) }
     var cvrNumber by remember { mutableStateOf(draft.cvrNumber) }
     var email by remember { mutableStateOf(draft.applicantEmail) }
+    var hasRepresentative by remember { mutableStateOf(draft.hasRepresentative) }
+    var representativeName by remember { mutableStateOf(draft.representativeName) }
+    var representativeEmail by remember { mutableStateOf(draft.representativeEmail) }
+    var representativePhone by remember { mutableStateOf(draft.representativePhone) }
 
     var cvrStatusMessage by remember { mutableStateOf<String?>(null) }
     var isCvrError by remember { mutableStateOf(false) }
@@ -83,6 +88,10 @@ fun Step3AnsogerScreen(
         }
         draft.applicantAddress = fullAddress
         draft.applicantEmail = email
+        draft.hasRepresentative = hasRepresentative
+        draft.representativeName = representativeName
+        draft.representativeEmail = representativeEmail
+        draft.representativePhone = representativePhone
     }
 
     if (helpTitle != null && helpDesc != null) {
@@ -149,7 +158,7 @@ fun Step3AnsogerScreen(
                 color = PvsTextSecondary
             )
 
-            // Applicant Type Choice Cards (Privatperson vs Virksomhed)
+            // Applicant Type (Privatperson vs Virksomhed)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -470,7 +479,7 @@ fun Step3AnsogerScreen(
 
             Spacer(modifier = Modifier.height(2.dp))
 
-            // Field: E-mail
+            // E-mail
             Text(
                 text = "E-mailadresse *",
                 style = MaterialTheme.typography.titleSmall,
@@ -499,6 +508,95 @@ fun Step3AnsogerScreen(
                     fontSize = 11.sp,
                     color = StatusRed,
                     fontWeight = FontWeight.SemiBold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            // Fuldmægtig Sektion
+            Card(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { hasRepresentative = !hasRepresentative },
+                colors = CardDefaults.cardColors(
+                    containerColor = if (hasRepresentative) PvsBlueLight else Color.White
+                ),
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, if (hasRepresentative) PvsNavy else PvsCardBorder)
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(
+                        checked = hasRepresentative,
+                        onCheckedChange = { hasRepresentative = it },
+                        colors = CheckboxDefaults.colors(checkedColor = PvsNavy)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Column {
+                        Text(
+                            text = "Brug fuldmægtig / agent (valgfrit)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = PvsNavy
+                        )
+                        Text(
+                            text = "Vælg hvis en advokat eller patentrådgiver håndterer sagen",
+                            fontSize = 11.sp,
+                            color = PvsTextSecondary
+                        )
+                    }
+                }
+            }
+
+            if (hasRepresentative) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "Fuldmægtigs navn / Virksomhed",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = PvsTextPrimary
+                )
+                OutlinedTextField(
+                    value = representativeName,
+                    onValueChange = { representativeName = it },
+                    placeholder = { Text("F.eks. Advokatfirmaet Jensen & Co.") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
+                )
+
+                Text(
+                    text = "Fuldmægtigs e-mail",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = PvsTextPrimary
+                )
+                OutlinedTextField(
+                    value = representativeEmail,
+                    onValueChange = { representativeEmail = it },
+                    placeholder = { Text("F.eks. raadgiver@advokat.dk") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
+                )
+
+                Text(
+                    text = "Fuldmægtigs telefon",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = PvsTextPrimary
+                )
+                OutlinedTextField(
+                    value = representativePhone,
+                    onValueChange = { representativePhone = it },
+                    placeholder = { Text("F.eks. +45 12345678") },
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
                 )
             }
         }

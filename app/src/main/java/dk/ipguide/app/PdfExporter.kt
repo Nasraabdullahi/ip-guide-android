@@ -36,7 +36,7 @@ object PdfExporter {
             paint.isFakeBoldText = true
             canvas.drawText("PATENT- OG VAREMÆRKESTYRELSEN", 30f, 42f, paint)
 
-            // WATERMARK / KLADDE BADGE (US10 requirement)
+            // WATERMARK / KLADDE BADGE (US10 )
             paint.color = Color.parseColor("#FFEBEE")
             canvas.drawRect(30f, 85f, 565f, 115f, paint)
 
@@ -45,7 +45,7 @@ object PdfExporter {
             paint.isFakeBoldText = true
             canvas.drawText("KLADDE - IKKE OFFICIEL INDSENDELSE", 160f, 105f, paint)
 
-            // Section 1: Kladde Oplysninger
+            //  Kladde Oplysninger
             var yPos = 150f
             paint.color = Color.parseColor("#123B68")
             paint.textSize = 16f
@@ -63,7 +63,7 @@ object PdfExporter {
             paint.color = Color.parseColor("#E2E8F0")
             canvas.drawLine(30f, yPos, 565f, yPos, paint)
 
-            // Section 2: Varemærkeoplysninger
+            // Varemærkeoplysninger
             yPos += 30f
             paint.color = Color.parseColor("#123B68")
             paint.textSize = 14f
@@ -90,7 +90,7 @@ object PdfExporter {
             paint.isFakeBoldText = false
             canvas.drawText(draft.description.ifBlank { "[Ikke angivet]" }, 160f, yPos, paint)
 
-            // Section 3: Vare- og tjenesteydelsesklasser
+            // Vare- og tjenesteydelsesklasser
             yPos += 35f
             paint.color = Color.parseColor("#123B68")
             paint.textSize = 14f
@@ -108,7 +108,7 @@ object PdfExporter {
             }
             canvas.drawText(classText, 30f, yPos, paint)
 
-            // Section 4: Ansøgeroplysninger
+            //  Ansøgeroplysninger
             yPos += 35f
             paint.color = Color.parseColor("#123B68")
             paint.textSize = 14f
@@ -148,6 +148,34 @@ object PdfExporter {
             canvas.drawText("E-mail:", 30f, yPos, paint)
             paint.isFakeBoldText = false
             canvas.drawText(draft.applicantEmail.ifBlank { "[Ikke angivet]" }, 160f, yPos, paint)
+
+            if (draft.hasRepresentative) {
+                yPos += 30f
+                paint.color = Color.parseColor("#123B68")
+                paint.textSize = 14f
+                paint.isFakeBoldText = true
+                canvas.drawText("4. FULDMÆGTIG / AGENT", 30f, yPos, paint)
+
+                yPos += 20f
+                paint.color = Color.BLACK
+                paint.textSize = 11f
+                paint.isFakeBoldText = true
+                canvas.drawText("Navn/Firma:", 30f, yPos, paint)
+                paint.isFakeBoldText = false
+                canvas.drawText(draft.representativeName.ifBlank { "[Ikke angivet]" }, 160f, yPos, paint)
+
+                yPos += 18f
+                paint.isFakeBoldText = true
+                canvas.drawText("E-mail:", 30f, yPos, paint)
+                paint.isFakeBoldText = false
+                canvas.drawText(draft.representativeEmail.ifBlank { "[Ikke angivet]" }, 160f, yPos, paint)
+
+                yPos += 18f
+                paint.isFakeBoldText = true
+                canvas.drawText("Telefon:", 30f, yPos, paint)
+                paint.isFakeBoldText = false
+                canvas.drawText(draft.representativePhone.ifBlank { "[Ikke angivet]" }, 160f, yPos, paint)
+            }
 
             // Footer
             yPos = 800f
