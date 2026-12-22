@@ -135,7 +135,7 @@ fun HomeScreen(
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Package mulighed liste
+            // pakke-mulighed liste
             PackageOptionCard(
                 icon = "®",
                 title = "Varemærke Pakke",

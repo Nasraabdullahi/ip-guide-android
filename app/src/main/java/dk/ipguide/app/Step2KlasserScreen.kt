@@ -27,6 +27,31 @@ fun Step2KlasserScreen(
     var customText by remember { mutableStateOf(draft.customGoodsServices) }
     var showError by remember { mutableStateOf(false) }
 
+    var niceClassesList by remember { mutableStateOf<List<NiceClass>>(emptyList()) }
+    var isLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val apiClasses = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                RetrofitClient.api.getApplicationClasses()
+            }
+            if (apiClasses.isNotEmpty()) {
+                niceClassesList = apiClasses.map {
+                    NiceClass(
+                        classNumber = it.classNumber ?: 0,
+                        title = "Klasse ${it.classNumber ?: 0}",
+                        description = it.description ?: ""
+                    )
+                }
+            }
+        } catch (e: Exception) {
+            e.printStackTrace()
+            niceClassesList = emptyList()
+        } finally {
+            isLoading = false
+        }
+    }
+
     var helpTitle by remember { mutableStateOf<String?>(null) }
     var helpDesc by remember { mutableStateOf<String?>(null) }
     var helpExample by remember { mutableStateOf<String?>(null) }
@@ -135,78 +160,105 @@ fun Step2KlasserScreen(
 
             Spacer(modifier = Modifier.height(6.dp))
 
-            val filteredClasses = defaultNiceClasses.filter {
-                searchQuery.isBlank() ||
-                it.classNumber.toString().contains(searchQuery.trim(), ignoreCase = true) ||
-                it.title.contains(searchQuery.trim(), ignoreCase = true) ||
-                it.description.contains(searchQuery.trim(), ignoreCase = true)
-            }
-
-            // Class selection checkboxes (US04)
-            filteredClasses.forEach { niceClass ->
-                val isChecked = selectedClasses.contains(niceClass.classNumber)
-
-                Card(
+            if (isLoading) {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable {
-                            if (isChecked) {
-                                selectedClasses.remove(niceClass.classNumber)
-                            } else {
-                                selectedClasses.add(niceClass.classNumber)
-                            }
-                            showError = false
-                        },
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isChecked) PvsBlueLight else Color.White
-                    ),
-                    shape = RoundedCornerShape(10.dp)
+                        .padding(24.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(12.dp),
-                        verticalAlignment = Alignment.CenterVertically
+                    CircularProgressIndicator()
+                }
+            } else {
+                val filteredClasses = niceClassesList.filter {
+                    searchQuery.isBlank() ||
+                    it.classNumber.toString().contains(searchQuery.trim(), ignoreCase = true) ||
+                    it.title.contains(searchQuery.trim(), ignoreCase = true) ||
+                    it.description.contains(searchQuery.trim(), ignoreCase = true)
+                }
+
+                if (filteredClasses.isEmpty()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(containerColor = StatusYellowBg)
                     ) {
-                        Checkbox(
-                            checked = isChecked,
-                            onCheckedChange = { checked ->
-                                if (checked) {
-                                    if (!selectedClasses.contains(niceClass.classNumber)) {
+                        Text(
+                            text = "⚠️ Ingen klasser fundet fra backenden (eller serveren svarer ikke). Kontrollér om /api/ApplicationClasses har data i din backend.",
+                            modifier = Modifier.padding(16.dp),
+                            color = StatusYellow,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                } else {
+                    // (US04)
+                    filteredClasses.forEach { niceClass ->
+                        val isChecked = selectedClasses.contains(niceClass.classNumber)
+
+                        Card(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    if (isChecked) {
+                                        selectedClasses.remove(niceClass.classNumber)
+                                    } else {
                                         selectedClasses.add(niceClass.classNumber)
                                     }
-                                } else {
-                                    selectedClasses.remove(niceClass.classNumber)
+                                    showError = false
+                                },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isChecked) PvsBlueLight else Color.White
+                            ),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Checkbox(
+                                    checked = isChecked,
+                                    onCheckedChange = { checked ->
+                                        if (checked) {
+                                            if (!selectedClasses.contains(niceClass.classNumber)) {
+                                                selectedClasses.add(niceClass.classNumber)
+                                            }
+                                        } else {
+                                            selectedClasses.remove(niceClass.classNumber)
+                                        }
+                                        showError = false
+                                    },
+                                    colors = CheckboxDefaults.colors(checkedColor = PvsNavy)
+                                )
+
+                                Spacer(modifier = Modifier.width(8.dp))
+
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = niceClass.title,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = PvsNavy
+                                    )
+                                    Spacer(modifier = Modifier.height(2.dp))
+                                    Text(
+                                        text = niceClass.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = PvsTextSecondary,
+                                        lineHeight = 15.sp
+                                    )
                                 }
-                                showError = false
-                            },
-                            colors = CheckboxDefaults.colors(checkedColor = PvsNavy)
-                        )
-
-                        Spacer(modifier = Modifier.width(8.dp))
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = niceClass.title,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = PvsNavy
-                            )
-                            Spacer(modifier = Modifier.height(2.dp))
-                            Text(
-                                text = niceClass.description,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = PvsTextSecondary,
-                                lineHeight = 15.sp
-                            )
+                            }
                         }
+                        Spacer(modifier = Modifier.height(8.dp))
                     }
                 }
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // Custom Goods & Services details field
+            //
             Text(
                 text = "Specifikke varer eller tjenesteydelser (valgfrit)",
                 style = MaterialTheme.typography.titleSmall,

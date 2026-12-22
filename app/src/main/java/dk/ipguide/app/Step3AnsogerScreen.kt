@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dk.ipguide.app.ui.theme.*
+import kotlinx.coroutines.launch
 
 @Composable
 fun Step3AnsogerScreen(
@@ -38,6 +39,8 @@ fun Step3AnsogerScreen(
 
     var cvrStatusMessage by remember { mutableStateOf<String?>(null) }
     var isCvrError by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
+    val coroutineScope = rememberCoroutineScope()
 
     // Parse existing address
     var street by remember { mutableStateOf("") }
@@ -273,19 +276,8 @@ fun Step3AnsogerScreen(
                             showError = false
 
                             if (input.length == 8) {
-                                val company = CvrRegister.lookup(input)
-                                if (company != null) {
-                                    name = company.companyName
-                                    street = company.street
-                                    postalCode = company.postalCode
-                                    city = company.city
-                                    isAutoCityFound = true
-                                    cvrStatusMessage = "⚡ Virksomhed fundet i CVR: ${company.companyName}"
-                                    isCvrError = false
-                                } else {
-                                    cvrStatusMessage = "❌ CVR-nummeret blev ikke fundet i CVR-registeret. Indtast et gyldigt CVR-nummer."
-                                    isCvrError = true
-                                }
+                                cvrStatusMessage = "⚡ CVR-nummer registreret (8 cifre)"
+                                isCvrError = false
                             } else {
                                 cvrStatusMessage = null
                                 isCvrError = false
@@ -413,13 +405,21 @@ fun Step3AnsogerScreen(
                     OutlinedTextField(
                         value = postalCode,
                         onValueChange = { input ->
-                            if (input.length <= 4) {
+                            if (input.length <= 4 && input.all { it.isDigit() }) {
                                 postalCode = input
                                 showError = false
-                                val foundCity = DanishPostalCodes.getCityName(input)
-                                if (foundCity != null) {
-                                    city = foundCity
-                                    isAutoCityFound = true
+                                if (input.length == 4) {
+                                    coroutineScope.launch {
+                                        try {
+                                            val res = RetrofitClient.api.getCityByPostalCode(input)
+                                            if (res.city != null) {
+                                                city = res.city
+                                                isAutoCityFound = true
+                                            }
+                                        } catch (e: Exception) {
+                                            e.printStackTrace()
+                                        }
+                                    }
                                 } else {
                                     isAutoCityFound = false
                                 }
@@ -637,12 +637,29 @@ fun Step3AnsogerScreen(
 
                 Button(
                     onClick = {
-                        val isCvrOk = applicantType == ApplicantType.PRIVATPERSON || CvrRegister.isValidCvr(cvrNumber)
+                        val isCvrOk = applicantType == ApplicantType.PRIVATPERSON || (cvrNumber.length == 8 && cvrNumber.all { it.isDigit() })
                         if (name.isBlank() || street.isBlank() || postalCode.isBlank() || city.isBlank() || !isEmailValid(email) || !isCvrOk) {
                             showError = true
                         } else {
                             updateDraftState()
-                            onNext()
+                            isLoading = true
+                            coroutineScope.launch {
+                                try {
+                                    val payload = ApplicantDto(
+                                        id = null,
+                                        name = name,
+                                        cvrNumber = if (cvrNumber.isNotBlank()) cvrNumber else null,
+                                        address = draft.applicantAddress,
+                                        email = email
+                                    )
+                                    RetrofitClient.api.createApplicant(payload)
+                                } catch (e: Exception) {
+                                    e.printStackTrace()
+                                } finally {
+                                    isLoading = false
+                                    onNext()
+                                }
+                            }
                         }
                     },
                     modifier = Modifier.weight(1.2f).height(48.dp),
@@ -652,7 +669,11 @@ fun Step3AnsogerScreen(
                         contentColor = Color.White
                     )
                 ) {
-                    Text("Validering ➔", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    if (isLoading) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp))
+                    } else {
+                        Text("Validering ➔", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                    }
                 }
             }
         }

@@ -1,0 +1,125 @@
+package dk.ipguide.app
+
+import com.google.gson.annotations.SerializedName
+import okhttp3.OkHttpClient
+import okhttp3.logging.HttpLoggingInterceptor
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import retrofit2.http.*
+
+data class ApplicantDto(
+    @SerializedName("id", alternate = ["Id"]) val id: Int?,
+    @SerializedName("name", alternate = ["Name"]) val name: String?,
+    @SerializedName("cvrNumber", alternate = ["CvrNumber", "cvr"]) val cvrNumber: String?,
+    @SerializedName("address", alternate = ["Address"]) val address: String?,
+    @SerializedName("email", alternate = ["Email"]) val email: String?
+)
+
+data class ApplicationClassDto(
+    @SerializedName("id", alternate = ["Id"]) val id: Int?,
+    @SerializedName("classNumber", alternate = ["ClassNumber", "classnumber"]) val classNumber: Int?,
+    @SerializedName("description", alternate = ["Description"]) val description: String?
+)
+
+data class IpRightDto(
+    @SerializedName("id", alternate = ["Id"]) val id: Int?,
+    @SerializedName("name", alternate = ["Name", "Title"]) val name: String?,
+    @SerializedName("description", alternate = ["Description"]) val description: String?,
+    @SerializedName("guideText", alternate = ["GuideText", "Subtitle"]) val guideText: String?
+)
+
+data class PostalCodeDto(
+    @SerializedName("postalCode", alternate = ["PostalCode", "code"]) val postalCode: String?,
+    @SerializedName("city", alternate = ["City", "cityName"]) val city: String?
+)
+
+data class CvrApiDto(
+    @SerializedName("cvrNumber", alternate = ["CvrNumber", "cvr"]) val cvrNumber: String?,
+    @SerializedName("name", alternate = ["Name"]) val name: String?,
+    @SerializedName("address", alternate = ["Address"]) val address: String?,
+    @SerializedName("postalCode", alternate = ["PostalCode"]) val postalCode: Int?,
+    @SerializedName("city", alternate = ["City"]) val city: String?,
+    @SerializedName("phone", alternate = ["Phone"]) val phone: String?,
+    @SerializedName("email", alternate = ["Email"]) val email: String?
+)
+
+data class IpRightsDto(
+    @SerializedName("type") val type: String, // "Patent", "Trademark", or "Design"
+    @SerializedName("id") val id: Int? = null,
+    @SerializedName("trademarkApplicationId") val trademarkApplicationId: Int? = null,
+    @SerializedName("name") val name: String? = null,
+    @SerializedName("description") val description: String? = null,
+    @SerializedName("guideText") val guideText: String? = null,
+    @SerializedName("owner") val owner: String? = null,
+    @SerializedName("patentNumber") val patentNumber: String? = null,
+    @SerializedName("expiryDate") val expiryDate: String? = null,
+    @SerializedName("brandName") val brandName: String? = null,
+    @SerializedName("registrationNumber") val registrationNumber: String? = null,
+    @SerializedName("designNumber") val designNumber: String? = null,
+    @SerializedName("productType") val productType: String? = null
+)
+
+data class TrademarkApplicationDto(
+    @SerializedName("id", alternate = ["Id"]) val id: Int?,
+    @SerializedName("applicantId", alternate = ["ApplicantId"]) val applicantId: Int?,
+    @SerializedName("status", alternate = ["Status"]) val status: String?,
+    @SerializedName("trademarkName", alternate = ["TrademarkName", "brandName"]) val trademarkName: String?,
+    @SerializedName("trademarkType", alternate = ["TrademarkType", "brandType"]) val trademarkType: String?,
+    @SerializedName("applicant", alternate = ["Applicant"]) val applicant: ApplicantDto?,
+    @SerializedName("applicationClasses", alternate = ["ApplicationClasses"]) val applicationClasses: List<ApplicationClassDto>?,
+    @SerializedName("ipRights", alternate = ["IpRights"]) val ipRights: IpRightsDto?
+)
+
+interface IpGuideApi {
+    @GET("api/Applicants")
+    suspend fun getApplicants(): List<ApplicantDto>
+
+    @POST("api/Applicants")
+    suspend fun createApplicant(@Body applicant: ApplicantDto): ApplicantDto
+
+    @GET("api/Applicants/{id}")
+    suspend fun getApplicantById(@Path("id") id: Int): ApplicantDto
+
+    @GET("api/ApplicationClasses")
+    suspend fun getApplicationClasses(): List<ApplicationClassDto>
+
+    @GET("api/ApplicationClasses/number/{classNumber}")
+    suspend fun getApplicationClassByNumber(@Path("classNumber") classNumber: Int): ApplicationClassDto
+
+    @GET("api/IpRights")
+    suspend fun getIpRights(): List<IpRightDto>
+
+    @GET("api/PostalCodes/{code}")
+    suspend fun getCityByPostalCode(@Path("code") code: String): PostalCodeDto
+
+    @GET("api/Cvr/{cvr}")
+    suspend fun getCompanyByCvr(@Path("cvr") cvr: String): CvrApiDto
+
+    @GET("api/TrademarkApplications")
+    suspend fun getTrademarkApplications(): List<TrademarkApplicationDto>
+
+    @POST("api/TrademarkApplications")
+    suspend fun createTrademarkApplication(@Body application: TrademarkApplicationDto): TrademarkApplicationDto
+
+    @GET("api/TrademarkApplications/{id}")
+    suspend fun getTrademarkApplicationById(@Path("id") id: Int): TrademarkApplicationDto
+}
+
+object RetrofitClient {
+    private const val BASE_URL = "https://ip-guide-api.runasp.net/"
+
+    private val client = OkHttpClient.Builder()
+        .addInterceptor(HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        })
+        .build()
+
+    val api: IpGuideApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(IpGuideApi::class.java)
+    }
+}

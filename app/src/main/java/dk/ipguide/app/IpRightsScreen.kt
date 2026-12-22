@@ -1,40 +1,70 @@
 package dk.ipguide.app
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun IpRightsScreen(
-    onBack: () -> Unit,
-    rights: List<IpRightMetadata> = defaultIpRights
+    onBack: () -> Unit
 ) {
+    var rightsList by remember { mutableStateOf<List<IpRightMetadata>>(defaultIpRights) }
+    var isLoading by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        try {
+            val apiRights = withContext(Dispatchers.IO) {
+                RetrofitClient.api.getIpRights()
+            }
+            if (apiRights.isNotEmpty()) {
+                rightsList = apiRights.map {
+                    IpRightMetadata(
+                        category = IpCategory.VAREMAERKE,
+                        title = it.name ?: "IP-rettighed",
+                        subtitle = it.description ?: "",
+                        description = it.guideText ?: ""
+                    )
+                }
+            }
+        } catch (_: Exception) {
+            rightsList = defaultIpRights
+        } finally {
+            isLoading = false
+        }
+    }
+
     GuideLayout(
         title = "IP-rettigheder",
         actionText = "Tilbage",
         onAction = onBack
     ) {
         Text(
-            text = "Overblik over rettighedstyper",
+            text = "Overblik over rettighedstyper (Backend API)",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.SemiBold
         )
 
         Spacer(modifier = Modifier.height(8.dp))
 
-        rights.forEach { item ->
-            MetaCard(item = item)
+        if (isLoading) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(32.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                CircularProgressIndicator()
+            }
+        } else {
+            rightsList.forEach { item ->
+                MetaCard(item = item)
+            }
         }
     }
 }

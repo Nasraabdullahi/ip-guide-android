@@ -97,6 +97,12 @@ fun ReceiptScreen(
                         Spacer(modifier = Modifier.width(10.dp))
                         Text("Henter fra backend...")
                         LaunchedEffect(Unit) {
+                            try {
+                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    RetrofitClient.api.getApplicants()
+                                }
+                            } catch (_: Exception) {
+                            }
                             delay(1200L)
                             isLoading = false
                             hasFetchedReceipt = true

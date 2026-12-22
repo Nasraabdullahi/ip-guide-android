@@ -2,7 +2,6 @@ package dk.ipguide.app
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -23,7 +22,6 @@ fun PaymentScreen(
     onBack: () -> Unit,
     onCompletePayment: (Boolean) -> Unit
 ) {
-    var payNow by remember { mutableStateOf(true) }
     var showMitIdDialog by remember { mutableStateOf(false) }
 
     val feeAmount = when (draft.category) {
@@ -39,7 +37,7 @@ fun PaymentScreen(
                 Button(
                     onClick = {
                         showMitIdDialog = false
-                        onCompletePayment(payNow)
+                        onCompletePayment(false)
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = PvsNavy)
                 ) {
@@ -67,7 +65,7 @@ fun PaymentScreen(
                     Card(colors = CardDefaults.cardColors(containerColor = PvsBlueLight), shape = RoundedCornerShape(8.dp)) {
                         Column(modifier = Modifier.padding(12.dp)) {
                             Text("Ansøger: ${draft.applicantName.ifBlank { "Ikke angivet" }}", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = PvsNavy)
-                            Text("Beløb: $feeAmount", fontSize = 12.sp, color = PvsTextSecondary)
+                            Text("Gebyr: $feeAmount (Faktura fremsendes til e-Boks)", fontSize = 12.sp, color = PvsTextSecondary)
                             Text("Identitet: Godkendt via MitID Erhverv / Privat", fontSize = 11.sp, color = StatusGreen)
                         }
                     }
@@ -82,7 +80,7 @@ fun PaymentScreen(
             .fillMaxSize()
             .background(PvsBackground)
     ) {
-        PvsTopHeader(title = "Betaling ${draft.id}", onBack = onBack)
+        PvsTopHeader(title = "Indsendelse ${draft.id}", onBack = onBack)
 
         Column(
             modifier = Modifier
@@ -93,9 +91,9 @@ fun PaymentScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(text = "💳 ", fontSize = 22.sp)
+                Text(text = "📄 ", fontSize = 22.sp)
                 Text(
-                    text = "Vælg betalingsmetode",
+                    text = "Gebyr & Betal senere",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = PvsNavy
@@ -109,25 +107,21 @@ fun PaymentScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Text("Gebyr for ${draft.category.name.lowercase()}soprettelse", fontSize = 12.sp, color = PvsTextSecondary)
                     Text(feeAmount, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, color = PvsNavy)
-                    Text("Inkl. ${draft.protectionYears} års beskyttelse (ekskl. evt. ekstra klasser)", fontSize = 11.sp, color = PvsTextSecondary)
+                    Text("Inkl. ${draft.protectionYears} års beskyttelse", fontSize = 11.sp, color = PvsTextSecondary)
                 }
             }
 
             Spacer(modifier = Modifier.height(4.dp))
 
             Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { payNow = true },
-                colors = CardDefaults.cardColors(
-                    containerColor = if (payNow) Color.White else Color(0xFFF8FAFC)
-                ),
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = Color.White),
                 shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(if (payNow) 2.dp else 1.dp, if (payNow) PvsNavy else PvsCardBorder)
+                border = BorderStroke(2.dp, PvsNavy)
             ) {
                 Row(
                     modifier = Modifier
@@ -136,43 +130,18 @@ fun PaymentScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    RadioButton(
-                        selected = payNow,
-                        onClick = { payNow = true },
-                        colors = RadioButtonDefaults.colors(selectedColor = PvsNavy)
-                    )
-                    Column {
-                        Text("Betal nu (Online)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = PvsNavy)
-                        Text("Betal med Dankort, MobilePay eller Apple Pay", fontSize = 12.sp, color = PvsTextSecondary)
+                    Surface(
+                        color = PvsNavy,
+                        shape = RoundedCornerShape(6.dp),
+                        modifier = Modifier.size(24.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("✓", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
                     }
-                }
-            }
-
-            Card(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { payNow = false },
-                colors = CardDefaults.cardColors(
-                    containerColor = if (!payNow) Color.White else Color(0xFFF8FAFC)
-                ),
-                shape = RoundedCornerShape(12.dp),
-                border = BorderStroke(if (!payNow) 2.dp else 1.dp, if (!payNow) PvsNavy else PvsCardBorder)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    RadioButton(
-                        selected = !payNow,
-                        onClick = { payNow = false },
-                        colors = RadioButtonDefaults.colors(selectedColor = PvsNavy)
-                    )
                     Column {
                         Text("Betal senere (Faktura / e-Boks)", fontWeight = FontWeight.Bold, fontSize = 15.sp, color = PvsNavy)
-                        Text("Modtag faktura med 14 dages betalingsfrist via e-Boks", fontSize = 12.sp, color = PvsTextSecondary)
+                        Text("Modtag faktura med 14 dages betalingsfrist via e-Boks. Ingen online betaling påkrævet.", fontSize = 12.sp, color = PvsTextSecondary)
                     }
                 }
             }
