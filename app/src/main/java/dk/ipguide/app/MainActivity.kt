@@ -67,77 +67,7 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
             } else {
                 savedDrafts.add(draft)
             }
-
-            backgroundScope.launch {
-                try {
-                    val applicantPayload = ApplicantDto(
-                        id = null,
-                        name = draft.applicantName.ifBlank { "Ukendt ansøger" },
-                        cvrNumber = draft.cvrNumber.ifBlank { null },
-                        address = draft.applicantAddress.ifBlank { "Ukendt adresse" },
-                        email = draft.applicantEmail.ifBlank { "ansoeger@ipguide.dk" }
-                    )
-                    val createdApplicant = RetrofitClient.api.createApplicant(applicantPayload)
-
-                    val calendar = java.util.Calendar.getInstance()
-                    calendar.add(java.util.Calendar.YEAR, draft.protectionYears)
-                    val sdf = java.text.SimpleDateFormat("yyyy-MM-dd'T'00:00:00", java.util.Locale.getDefault())
-                    val expiryDateStr = sdf.format(calendar.time)
-
-                    val ipRightsObj = when (draft.category) {
-                        IpCategory.PATENT -> IpRightsDto(
-                            type = "Patent",
-                            name = draft.brandName.ifBlank { "Patent ansøgning" },
-                            description = draft.description,
-                            guideText = "Beskyttelse af teknisk opfindelse.",
-                            owner = draft.applicantName,
-                            patentNumber = "PAT-${(10000..99999).random()}",
-                            expiryDate = expiryDateStr
-                        )
-                        IpCategory.DESIGN -> IpRightsDto(
-                            type = "Design",
-                            name = draft.brandName.ifBlank { "Design ansøgning" },
-                            description = draft.description,
-                            guideText = "Beskyttelse af produkts udseende.",
-                            owner = draft.applicantName,
-                            designNumber = "DES-${(10000..99999).random()}",
-                            productType = "Produkt",
-                            expiryDate = expiryDateStr
-                        )
-                        IpCategory.VAREMAERKE -> IpRightsDto(
-                            type = "Trademark",
-                            name = draft.brandName.ifBlank { "Varemærke ansøgning" },
-                            description = draft.description,
-                            guideText = "Beskyttelse af varemærke og kendetegn.",
-                            owner = draft.applicantName,
-                            brandName = draft.brandName,
-                            registrationNumber = "TM-${(10000..99999).random()}"
-                        )
-                    }
-
-                    val dto = TrademarkApplicationDto(
-                        id = null,
-                        applicantId = createdApplicant.id,
-                        status = draft.status.label,
-                        trademarkName = draft.brandName.ifBlank { "Uden navn" },
-                        trademarkType = draft.brandType,
-                        applicant = createdApplicant,
-                        applicationClasses = draft.selectedClasses.map { 
-                            ApplicationClassDto(id = null, classNumber = it, description = "") 
-                        },
-                        ipRights = ipRightsObj
-                    )
-                    RetrofitClient.api.createTrademarkApplication(dto)
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        Toast.makeText(context, "Kladde ${draft.id} gemt i TrademarkApplications!", Toast.LENGTH_SHORT).show()
-                    }
-                } catch (e: Exception) {
-                    e.printStackTrace()
-                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        Toast.makeText(context, "Fejl ved gemning: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
-                    }
-                }
-            }
+            Toast.makeText(context, "Kladde ${draft.id} gemt lokalt", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -253,22 +183,22 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                 PaymentScreen(
                     draft = draft,
                     onBack = { currentScreen = Screen.STEP_7_BESKYTTELSEPERIODE },
-                    onCompletePayment = { isPaidNow ->
-                        paidNow = isPaidNow
+                    onCompletePayment = { _ ->
+                        paidNow = false
                         backgroundScope.launch {
                             try {
                                 val applicantPayload = ApplicantDto(
                                     id = null,
                                     name = draft.applicantName.ifBlank { "Ukendt ansøger" },
                                     cvrNumber = draft.cvrNumber.ifBlank { null },
-                                    address = draft.applicantAddress.ifBlank { "Ukendt adresse" },
+                                    address = draft.applicantAddress.ifBlank { "Uden adresse" },
                                     email = draft.applicantEmail.ifBlank { "ansoeger@ipguide.dk" }
                                 )
                                 val createdApplicant = RetrofitClient.api.createApplicant(applicantPayload)
 
                                 val calendar = java.util.Calendar.getInstance()
                                 calendar.add(java.util.Calendar.YEAR, draft.protectionYears)
-                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd'T'00:00:00", java.util.Locale.getDefault())
+                                val sdf = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault())
                                 val expiryDateStr = sdf.format(calendar.time)
 
                                 val ipRightsObj = when (draft.category) {
@@ -302,19 +232,46 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                                     )
                                 }
 
+                                val shortTrademarkType = when {
+                                    draft.category == IpCategory.PATENT -> "Patent"
+                                    draft.category == IpCategory.DESIGN -> "Design"
+                                    draft.brandType.contains("Figur", ignoreCase = true) -> "Figurmærke"
+                                    draft.brandType.contains("Kombination", ignoreCase = true) -> "Kombinationsmærke"
+                                    else -> "Ordmærke"
+                                }
+
                                 val dto = TrademarkApplicationDto(
                                     id = null,
                                     applicantId = createdApplicant.id,
-                                    status = if (isPaidNow) "Indsendt (Betalt online)" else "Indsendt (Faktura / Betal senere)",
+                                    status = "Indsendt (Faktura / Betal senere)",
                                     trademarkName = draft.brandName.ifBlank { "Uden navn" },
-                                    trademarkType = draft.brandType,
-                                    applicant = createdApplicant,
-                                    applicationClasses = draft.selectedClasses.map { 
-                                        ApplicationClassDto(id = null, classNumber = it, description = "") 
-                                    },
+                                    trademarkType = shortTrademarkType,
+                                    imagePath = draft.logoFileName,
+                                    applicant = createdApplicant.copy(id = 0),
+                                    applicationClasses = emptyList(),
                                     ipRights = ipRightsObj
                                 )
-                                RetrofitClient.api.createTrademarkApplication(dto)
+                                val createdApp = RetrofitClient.api.createTrademarkApplication(dto)
+
+                                try {
+                                    val feeAmount = when (draft.category) {
+                                        IpCategory.VAREMAERKE -> 2000.0
+                                        IpCategory.PATENT -> 3000.0
+                                        IpCategory.DESIGN -> 1500.0
+                                    }
+                                    val paymentRequest = PaymentRequestDto(
+                                        applicationId = createdApp.id?.toString() ?: draft.id,
+                                        applicantName = draft.applicantName.ifBlank { "Ansøger" },
+                                        amount = feeAmount,
+                                        category = draft.category.name,
+                                        protectionYears = draft.protectionYears,
+                                        isPaidNow = false
+                                    )
+                                    PaymentRetrofitClient.api.createInvoice(paymentRequest)
+                                } catch (invoiceEx: Exception) {
+                                    invoiceEx.printStackTrace()
+                                }
+
                             } catch (e: Exception) {
                                 e.printStackTrace()
                             }
@@ -329,6 +286,7 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                     draft = draft,
                     paidNow = paidNow,
                     onFinish = {
+                        savedDrafts.remove(draft)
                         activeDraft = null
                         currentScreen = Screen.HOME
                     }

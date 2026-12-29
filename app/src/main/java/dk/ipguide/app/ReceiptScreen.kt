@@ -99,11 +99,11 @@ fun ReceiptScreen(
                         LaunchedEffect(Unit) {
                             try {
                                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    RetrofitClient.api.getApplicants()
+                                    PaymentRetrofitClient.api.getReceipt(draft.id)
                                 }
                             } catch (_: Exception) {
                             }
-                            delay(1200L)
+                            delay(800L)
                             isLoading = false
                             hasFetchedReceipt = true
                         }

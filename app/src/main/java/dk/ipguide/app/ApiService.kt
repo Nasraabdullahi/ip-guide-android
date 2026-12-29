@@ -65,6 +65,7 @@ data class TrademarkApplicationDto(
     @SerializedName("status", alternate = ["Status"]) val status: String?,
     @SerializedName("trademarkName", alternate = ["TrademarkName", "brandName"]) val trademarkName: String?,
     @SerializedName("trademarkType", alternate = ["TrademarkType", "brandType"]) val trademarkType: String?,
+    @SerializedName("imagePath", alternate = ["ImagePath"]) val imagePath: String?,
     @SerializedName("applicant", alternate = ["Applicant"]) val applicant: ApplicantDto?,
     @SerializedName("applicationClasses", alternate = ["ApplicationClasses"]) val applicationClasses: List<ApplicationClassDto>?,
     @SerializedName("ipRights", alternate = ["IpRights"]) val ipRights: IpRightsDto?
@@ -105,6 +106,41 @@ interface IpGuideApi {
     suspend fun getTrademarkApplicationById(@Path("id") id: Int): TrademarkApplicationDto
 }
 
+data class PaymentRequestDto(
+    @SerializedName("applicationId") val applicationId: String,
+    @SerializedName("applicantName") val applicantName: String,
+    @SerializedName("amount") val amount: Double,
+    @SerializedName("category") val category: String,
+    @SerializedName("protectionYears") val protectionYears: Int,
+    @SerializedName("isPaidNow") val isPaidNow: Boolean
+)
+
+data class InvoiceDto(
+    @SerializedName("id") val id: Int?,
+    @SerializedName("journalNumber") val journalNumber: String?,
+    @SerializedName("amount") val amount: Double,
+    @SerializedName("dueDate") val dueDate: String?,
+    @SerializedName("status") val status: String?
+)
+
+data class ReceiptDto(
+    @SerializedName("journalNumber") val journalNumber: String?,
+    @SerializedName("receivedDate") val receivedDate: String?,
+    @SerializedName("applicantName") val applicantName: String?,
+    @SerializedName("trademarkName") val trademarkName: String?,
+    @SerializedName("totalAmount") val totalAmount: Double,
+    @SerializedName("paymentStatus") val paymentStatus: String?,
+    @SerializedName("mitIdReference") val mitIdReference: String?
+)
+
+interface PaymentApi {
+    @POST("api/Payments/invoice")
+    suspend fun createInvoice(@Body request: PaymentRequestDto): InvoiceDto
+
+    @GET("api/Payments/receipt/{journalNumber}")
+    suspend fun getReceipt(@Path("journalNumber") journalNumber: String): ReceiptDto
+}
+
 object RetrofitClient {
     private const val BASE_URL = "https://ip-guide-api.runasp.net/"
 
@@ -121,5 +157,24 @@ object RetrofitClient {
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(IpGuideApi::class.java)
+    }
+}
+
+object PaymentRetrofitClient {
+    private const val BASE_URL = "https://payment-service.runasp.net/"
+
+    private val client = OkHttpClient.Builder()
+        .addInterceptor(HttpLoggingInterceptor().apply {
+            level = HttpLoggingInterceptor.Level.BODY
+        })
+        .build()
+
+    val api: PaymentApi by lazy {
+        Retrofit.Builder()
+            .baseUrl(BASE_URL)
+            .client(client)
+            .addConverterFactory(GsonConverterFactory.create())
+            .build()
+            .create(PaymentApi::class.java)
     }
 }
