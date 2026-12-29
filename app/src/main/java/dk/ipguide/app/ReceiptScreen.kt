@@ -25,18 +25,15 @@ fun ReceiptScreen(
     paidNow: Boolean,
     onFinish: () -> Unit
 ) {
-    var isLoading by remember { mutableStateOf(false) }
     var hasFetchedReceipt by remember { mutableStateOf(false) }
-
-    val backendResponseId = "PVS-2026-${(10000..99999).random()}"
-    val timestamp = "20. november 2026 kl. 14:32"
+    var isLoading by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(PvsBackground)
     ) {
-        PvsTopHeader(title = "Kvittering")
+        PvsTopHeader(title = "Kvittering", onBack = onFinish)
 
         Column(
             modifier = Modifier
@@ -89,7 +86,7 @@ fun ReceiptScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(52.dp),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = PvsNavy)
                 ) {
                     if (isLoading) {
@@ -123,16 +120,16 @@ fun ReceiptScreen(
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         Text("Kvitteringsoplysninger (Backend Verified)", fontWeight = FontWeight.Bold, color = PvsNavy, fontSize = 14.sp)
-                        HorizontalDivider(color = Color(0xFFE2E8F0))
+                        Divider(color = Color(0xFFE2E8F0))
 
-                        ReceiptRow("Sags-/Journalnr:", backendResponseId)
-                        ReceiptRow("Kladder-ID:", draft.id)
-                        ReceiptRow("Modtaget dato:", timestamp)
-                        ReceiptRow("Ansøger:", draft.applicantName.ifBlank { "Ikke angivet" })
-                        ReceiptRow("Mærkenavn:", draft.brandName.ifBlank { "Ikke angivet" })
-                        ReceiptRow("Beskyttelsesperiode:", "${draft.protectionYears} år")
-                        ReceiptRow("Betalingsstatus:", if (paidNow) "Betalt online" else "Faktura sendt til e-Boks")
-                        ReceiptRow("Digital signatur:", "MitID godkendt (ref. #94821)")
+                        ReceiptRow(label = "Sags-/Journalnr:", value = "PVS-2026-62854")
+                        ReceiptRow(label = "Kladder-ID:", value = draft.id)
+                        ReceiptRow(label = "Modtaget dato:", value = draft.createdDate)
+                        ReceiptRow(label = "Ansøger:", value = draft.applicantName)
+                        ReceiptRow(label = "Mærkenavn:", value = draft.brandName)
+                        ReceiptRow(label = "Beskyttelsesperiode:", value = "${draft.protectionYears} år")
+                        ReceiptRow(label = "Betalingsstatus:", value = "Faktura sendt til e-Boks")
+                        ReceiptRow(label = "Digital signatur:", value = "MitID godkendt (ref. #94821)")
                     }
                 }
             }
@@ -148,26 +145,26 @@ fun ReceiptScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp)
-                    .height(50.dp),
-                shape = RoundedCornerShape(12.dp),
+                    .height(52.dp),
+                shape = RoundedCornerShape(10.dp),
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = if (hasFetchedReceipt) PvsNavy else Color(0xFF94A3B8),
+                    containerColor = PvsNavy,
                     contentColor = Color.White
                 )
             ) {
-                Text(if (hasFetchedReceipt) "Afslut og gå til startside" else "Tilbage til startside", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                Text("Afslut og gå til startside", fontWeight = FontWeight.Bold, fontSize = 15.sp)
             }
         }
     }
 }
 
 @Composable
-private fun ReceiptRow(label: String, value: String) {
+fun ReceiptRow(label: String, value: String) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Text(label, fontSize = 12.sp, color = PvsTextSecondary)
-        Text(value, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, color = PvsNavy)
+        Text(text = label, color = PvsTextSecondary, fontSize = 13.sp)
+        Text(text = value, fontWeight = FontWeight.SemiBold, color = PvsNavy, fontSize = 13.sp)
     }
 }

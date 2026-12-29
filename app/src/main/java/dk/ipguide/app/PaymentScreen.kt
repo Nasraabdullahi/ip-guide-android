@@ -23,6 +23,7 @@ fun PaymentScreen(
     onCompletePayment: (Boolean) -> Unit
 ) {
     var showMitIdDialog by remember { mutableStateOf(false) }
+    var isLoading by remember { mutableStateOf(false) }
 
     val feeAmount = when (draft.category) {
         IpCategory.VAREMAERKE -> "2.000 kr."
@@ -32,21 +33,30 @@ fun PaymentScreen(
 
     if (showMitIdDialog) {
         AlertDialog(
-            onDismissRequest = { showMitIdDialog = false },
+            onDismissRequest = { if (!isLoading) showMitIdDialog = false },
             confirmButton = {
                 Button(
                     onClick = {
-                        showMitIdDialog = false
+                        isLoading = true
                         onCompletePayment(false)
                     },
+                    enabled = !isLoading,
                     colors = ButtonDefaults.buttonColors(containerColor = PvsNavy)
                 ) {
-                    Text("Godkend med MitID")
+                    if (isLoading) {
+                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text("Indsender...")
+                    } else {
+                        Text("Godkend med MitID")
+                    }
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showMitIdDialog = false }) {
-                    Text("Annuller")
+                if (!isLoading) {
+                    TextButton(onClick = { showMitIdDialog = false }) {
+                        Text("Annuller")
+                    }
                 }
             },
             title = {

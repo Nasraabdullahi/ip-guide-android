@@ -71,6 +71,37 @@ data class TrademarkApplicationDto(
     @SerializedName("ipRights", alternate = ["IpRights"]) val ipRights: IpRightsDto?
 )
 
+data class PaymentRequestDto(
+    @SerializedName("applicationId") val applicationId: String,
+    @SerializedName("applicantName") val applicantName: String,
+    @SerializedName("amount") val amount: Double,
+    @SerializedName("category") val category: String,
+    @SerializedName("protectionYears") val protectionYears: Int,
+    @SerializedName("isPaidNow") val isPaidNow: Boolean
+)
+
+data class InvoiceDto(
+    @SerializedName("id") val id: Int?,
+    @SerializedName("journalNumber") val journalNumber: String?,
+    @SerializedName("amount") val amount: Double,
+    @SerializedName("dueDate") val dueDate: String?,
+    @SerializedName("status") val status: String?
+)
+
+data class ReceiptDto(
+    @SerializedName("journalNumber") val journalNumber: String?,
+    @SerializedName("receivedDate") val receivedDate: String?,
+    @SerializedName("applicantName") val applicantName: String?,
+    @SerializedName("trademarkName") val trademarkName: String?,
+    @SerializedName("totalAmount") val totalAmount: Double,
+    @SerializedName("paymentStatus") val paymentStatus: String?,
+    @SerializedName("mitIdReference") val mitIdReference: String?
+)
+
+data class FeeResponseDto(
+    @SerializedName("amount") val amount: Double
+)
+
 interface IpGuideApi {
     @GET("api/Applicants")
     suspend fun getApplicants(): List<ApplicantDto>
@@ -106,39 +137,15 @@ interface IpGuideApi {
     suspend fun getTrademarkApplicationById(@Path("id") id: Int): TrademarkApplicationDto
 }
 
-data class PaymentRequestDto(
-    @SerializedName("applicationId") val applicationId: String,
-    @SerializedName("applicantName") val applicantName: String,
-    @SerializedName("amount") val amount: Double,
-    @SerializedName("category") val category: String,
-    @SerializedName("protectionYears") val protectionYears: Int,
-    @SerializedName("isPaidNow") val isPaidNow: Boolean
-)
-
-data class InvoiceDto(
-    @SerializedName("id") val id: Int?,
-    @SerializedName("journalNumber") val journalNumber: String?,
-    @SerializedName("amount") val amount: Double,
-    @SerializedName("dueDate") val dueDate: String?,
-    @SerializedName("status") val status: String?
-)
-
-data class ReceiptDto(
-    @SerializedName("journalNumber") val journalNumber: String?,
-    @SerializedName("receivedDate") val receivedDate: String?,
-    @SerializedName("applicantName") val applicantName: String?,
-    @SerializedName("trademarkName") val trademarkName: String?,
-    @SerializedName("totalAmount") val totalAmount: Double,
-    @SerializedName("paymentStatus") val paymentStatus: String?,
-    @SerializedName("mitIdReference") val mitIdReference: String?
-)
-
 interface PaymentApi {
     @POST("api/Payments/invoice")
     suspend fun createInvoice(@Body request: PaymentRequestDto): InvoiceDto
 
     @GET("api/Payments/receipt/{journalNumber}")
     suspend fun getReceipt(@Path("journalNumber") journalNumber: String): ReceiptDto
+
+    @GET("api/Payments/fee")
+    suspend fun getFee(@Query("category") category: String, @Query("years") years: Int): FeeResponseDto
 }
 
 object RetrofitClient {

@@ -55,7 +55,7 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
     var currentScreen by remember { mutableStateOf(Screen.HOME) }
     val savedDrafts = remember { mutableStateListOf<ApplicationDraft>() }
     var activeDraft by remember { mutableStateOf<ApplicationDraft?>(null) }
-    var paidNow by remember { mutableStateOf(true) }
+    var paidNow by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val backgroundScope = remember { CoroutineScope(Dispatchers.IO + SupervisorJob()) }
 
@@ -183,8 +183,8 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                 PaymentScreen(
                     draft = draft,
                     onBack = { currentScreen = Screen.STEP_7_BESKYTTELSEPERIODE },
-                    onCompletePayment = { _ ->
-                        paidNow = false
+                    onCompletePayment = { isPaidNow ->
+                        paidNow = isPaidNow
                         backgroundScope.launch {
                             try {
                                 val applicantPayload = ApplicantDto(
@@ -195,6 +195,8 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                                     email = draft.applicantEmail.ifBlank { "ansoeger@ipguide.dk" }
                                 )
                                 val createdApplicant = RetrofitClient.api.createApplicant(applicantPayload)
+                                val applicantId = createdApplicant.id 
+                                    ?: throw IllegalStateException("Kunne ikke oprette ansøger (intet ID modtaget fra IP Guide API)")
 
                                 val calendar = java.util.Calendar.getInstance()
                                 calendar.add(java.util.Calendar.YEAR, draft.protectionYears)
@@ -242,8 +244,8 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
 
                                 val dto = TrademarkApplicationDto(
                                     id = null,
-                                    applicantId = createdApplicant.id,
-                                    status = "Indsendt (Faktura / Betal senere)",
+                                    applicantId = applicantId,
+                                    status = "Klar til eksport",
                                     trademarkName = draft.brandName.ifBlank { "Uden navn" },
                                     trademarkType = shortTrademarkType,
                                     imagePath = draft.logoFileName,
@@ -252,31 +254,30 @@ fun IpGuideScreen(modifier: Modifier = Modifier) {
                                     ipRights = ipRightsObj
                                 )
                                 val createdApp = RetrofitClient.api.createTrademarkApplication(dto)
+                                val applicationId = createdApp.id?.toString() 
+                                    ?: throw IllegalStateException("Kunne ikke oprette ansøgning (intet ID modtaget fra IP Guide API)")
 
-                                try {
-                                    val feeAmount = when (draft.category) {
-                                        IpCategory.VAREMAERKE -> 2000.0
-                                        IpCategory.PATENT -> 3000.0
-                                        IpCategory.DESIGN -> 1500.0
-                                    }
-                                    val paymentRequest = PaymentRequestDto(
-                                        applicationId = createdApp.id?.toString() ?: draft.id,
-                                        applicantName = draft.applicantName.ifBlank { "Ansøger" },
-                                        amount = feeAmount,
-                                        category = draft.category.name,
-                                        protectionYears = draft.protectionYears,
-                                        isPaidNow = false
-                                    )
-                                    PaymentRetrofitClient.api.createInvoice(paymentRequest)
-                                } catch (invoiceEx: Exception) {
-                                    invoiceEx.printStackTrace()
+                                val paymentRequest = PaymentRequestDto(
+                                    applicationId = applicationId,
+                                    applicantName = draft.applicantName.ifBlank { "Ansøger" },
+                                    amount = 0.0,
+                                    category = draft.category.name,
+                                    protectionYears = draft.protectionYears,
+                                    isPaidNow = false
+                                )
+                                PaymentRetrofitClient.api.createInvoice(paymentRequest)
+
+                                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                    currentScreen = Screen.STEP_9_KVITTERING
                                 }
 
                             } catch (e: Exception) {
                                 e.printStackTrace()
+                                kotlinx.coroutines.withContext(Dispatchers.Main) {
+                                    Toast.makeText(context, "Fejl ved indsendelse: ${e.localizedMessage}", Toast.LENGTH_LONG).show()
+                                }
                             }
                         }
-                        currentScreen = Screen.STEP_9_KVITTERING
                     }
                 )
             } ?: run { currentScreen = Screen.HOME }
