@@ -36,15 +36,7 @@ Velkommen til **IPGuide** – en moderne Android-applikation udviklet i **Jetpac
 
 ---
 
-## 📦 Sådan kommer du i gang
 
-1. Klon repository'et:
-   ```bash
-   git clone https://github.com/Nasraabdullahi/ip-guide-android.git
-   ```
-2. Åbn projektet i **Android Studio** (anbefalet version: Ladybug / Jellyfish eller nyere).
-3. Synkroniser projektet med Gradle.
-4. Kør appen på en emulator eller en fysisk Android-enhed med USB-fejlretning aktiveret.
 
 ---
 
