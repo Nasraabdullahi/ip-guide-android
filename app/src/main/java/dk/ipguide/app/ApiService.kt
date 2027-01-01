@@ -6,26 +6,28 @@ import okhttp3.logging.HttpLoggingInterceptor
 import retrofit2.Retrofit
 import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.*
+import com.google.gson.GsonBuilder
 
 data class ApplicantDto(
     @SerializedName("id", alternate = ["Id"]) val id: Int?,
     @SerializedName("name", alternate = ["Name"]) val name: String?,
-    @SerializedName("cvrNumber", alternate = ["CvrNumber", "cvr"]) val cvrNumber: String?,
     @SerializedName("address", alternate = ["Address"]) val address: String?,
     @SerializedName("email", alternate = ["Email"]) val email: String?
 )
 
 data class ApplicationClassDto(
     @SerializedName("id", alternate = ["Id"]) val id: Int?,
-    @SerializedName("classNumber", alternate = ["ClassNumber", "classnumber"]) val classNumber: Int?,
+    @SerializedName("classNumber", alternate = ["ClassNumber"]) val classNumber: Int?,
     @SerializedName("description", alternate = ["Description"]) val description: String?
 )
 
 data class IpRightDto(
+    @SerializedName("type") val type: String,
     @SerializedName("id", alternate = ["Id"]) val id: Int?,
     @SerializedName("name", alternate = ["Name", "Title"]) val name: String?,
     @SerializedName("description", alternate = ["Description"]) val description: String?,
     @SerializedName("guideText", alternate = ["GuideText", "Subtitle"]) val guideText: String?
+
 )
 
 data class PostalCodeDto(
@@ -60,21 +62,22 @@ data class IpRightsDto(
 )
 
 data class TrademarkApplicationDto(
-    @SerializedName("id", alternate = ["Id"]) val id: Int?,
-    @SerializedName("applicantId", alternate = ["ApplicantId"]) val applicantId: Int?,
-    @SerializedName("status", alternate = ["Status"]) val status: String?,
-    @SerializedName("trademarkName", alternate = ["TrademarkName", "brandName"]) val trademarkName: String?,
-    @SerializedName("trademarkType", alternate = ["TrademarkType", "brandType"]) val trademarkType: String?,
-    @SerializedName("imagePath", alternate = ["ImagePath"]) val imagePath: String?,
-    @SerializedName("applicant", alternate = ["Applicant"]) val applicant: ApplicantDto?,
-    @SerializedName("applicationClasses", alternate = ["ApplicationClasses"]) val applicationClasses: List<ApplicationClassDto>?,
-    @SerializedName("ipRights", alternate = ["IpRights"]) val ipRights: IpRightsDto?
+    @SerializedName("id", alternate = ["Id"]) val id: Int? = null,
+    @SerializedName("applicantId", alternate = ["ApplicantId"]) val applicantId: Int,
+    @SerializedName("status", alternate = ["Status"]) val status: String? = null,
+    @SerializedName("trademarkName", alternate = ["TrademarkName", "brandName"]) val trademarkName: String,
+    @SerializedName("trademarkType", alternate = ["TrademarkType", "brandType"]) val trademarkType: String,
+    @SerializedName("imagePath", alternate = ["ImagePath"]) val imagePath: String? = null,
+    @SerializedName("applicant", alternate = ["Applicant"]) val applicant: ApplicantDto? = null,
+    @SerializedName("applicationClasses", alternate = ["ApplicationClasses"]) val applicationClasses: List<ApplicationClassDto> = emptyList(),
+
+    @SerializedName("ipRights", alternate = ["IpRights"])
+    val ipRights: IpRightsDto? = null
 )
 
 data class PaymentRequestDto(
     @SerializedName("applicationId") val applicationId: String,
     @SerializedName("applicantName") val applicantName: String,
-    @SerializedName("amount") val amount: Double,
     @SerializedName("category") val category: String,
     @SerializedName("protectionYears") val protectionYears: Int,
     @SerializedName("isPaidNow") val isPaidNow: Boolean
@@ -131,7 +134,9 @@ interface IpGuideApi {
     suspend fun getTrademarkApplications(): List<TrademarkApplicationDto>
 
     @POST("api/TrademarkApplications")
-    suspend fun createTrademarkApplication(@Body application: TrademarkApplicationDto): TrademarkApplicationDto
+    suspend fun createTrademarkApplication(
+        @Body application: TrademarkApplicationDto
+    ): retrofit2.Response<TrademarkApplicationDto>
 
     @GET("api/TrademarkApplications/{id}")
     suspend fun getTrademarkApplicationById(@Path("id") id: Int): TrademarkApplicationDto
@@ -149,31 +154,47 @@ interface PaymentApi {
 }
 
 object RetrofitClient {
-    private const val BASE_URL = "https://ip-guide-api.runasp.net/"
+
+    private const val BASE_URL =
+        "https://ip-guide-api.runasp.net/"
 
     private val client = OkHttpClient.Builder()
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        })
+        .addInterceptor(
+            HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            }
+        )
         .build()
+
+    // Gson skal oprettes uden for Retrofit.Builder
+    private val gson = GsonBuilder()
+        .registerTypeAdapter(
+            IpRightsDto::class.java,
+            IpRightsDtoAdapter()
+        )
+        .create()
 
     val api: IpGuideApi by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
             .client(client)
-            .addConverterFactory(GsonConverterFactory.create())
+            .addConverterFactory(GsonConverterFactory.create(gson))
             .build()
             .create(IpGuideApi::class.java)
     }
 }
 
 object PaymentRetrofitClient {
-    private const val BASE_URL = "https://payment-service.runasp.net/"
+
+    private const val BASE_URL =
+        "https://payment-service.runasp.net/"
 
     private val client = OkHttpClient.Builder()
-        .addInterceptor(HttpLoggingInterceptor().apply {
-            level = HttpLoggingInterceptor.Level.BODY
-        })
+        .addInterceptor(
+            HttpLoggingInterceptor().apply {
+                level = HttpLoggingInterceptor.Level.BODY
+            }
+        )
         .build()
 
     val api: PaymentApi by lazy {

@@ -42,6 +42,7 @@ fun Step3AnsogerScreen(
     var isLoading by remember { mutableStateOf(false) }
     val coroutineScope = rememberCoroutineScope()
 
+
     // Parse existing address
     var street by remember { mutableStateOf("") }
     var postalCode by remember { mutableStateOf("") }
@@ -149,8 +150,10 @@ fun Step3AnsogerScreen(
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable {
                         helpTitle = "Ansøgeroplysninger"
-                        helpDesc = "Det navn, CVR og den adresse, som varemærket skal registreres på. For virksomheder slås navnet og adressen automatisk op i CVR-registeret."
-                        helpExample = "Privatperson: 'Maria Jensen'\nVirksomheder (f.eks. CVR 10150817): 'LEGO System A/S'"
+                        helpDesc =
+                            "Det navn, CVR og den adresse, som varemærket skal registreres på. For virksomheder slås navnet og adressen automatisk op i CVR-registeret."
+                        helpExample =
+                            "Privatperson: 'Maria Jensen'\nVirksomheder (f.eks. CVR 10150817): 'LEGO System A/S'"
                     }
                 )
             }
@@ -273,11 +276,41 @@ fun Step3AnsogerScreen(
                     onValueChange = { input ->
                         if (input.length <= 8 && input.all { it.isDigit() }) {
                             cvrNumber = input
+                            draft.cvrNumber = input
                             showError = false
 
                             if (input.length == 8) {
-                                cvrStatusMessage = "⚡ CVR-nummer registreret (8 cifre)"
+                                cvrStatusMessage = "⏳ Slår CVR op i backend..."
                                 isCvrError = false
+                                isLoading = true
+                                coroutineScope.launch {
+                                    try {
+                                        val company = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                            RetrofitClient.api.getCompanyByCvr(input)
+                                        }
+                                        if (!company.name.isNullOrBlank()) {
+                                            name = company.name
+                                            draft.applicantName = company.name
+                                            cvrStatusMessage = "⚡ Virksomhed fundet: ${company.name}"
+                                            isCvrError = false
+                                            if (!company.address.isNullOrBlank()) {
+                                                street = company.address!!
+                                            }
+                                            company.postalCode?.let { postalCode = it.toString() }
+                                            if (!company.city.isNullOrBlank()) {
+                                                city = company.city!!
+                                            }
+                                        } else {
+                                            cvrStatusMessage = "⚠️ CVR-nummer ikke fundet i registeret"
+                                            isCvrError = true
+                                        }
+                                    } catch (e: Exception) {
+                                        cvrStatusMessage = "⚠️ Kunne ikke slå CVR op: ${e.localizedMessage}"
+                                        isCvrError = true
+                                    } finally {
+                                        isLoading = false
+                                    }
+                                }
                             } else {
                                 cvrStatusMessage = null
                                 isCvrError = false
@@ -566,7 +599,10 @@ fun Step3AnsogerScreen(
                     placeholder = { Text("F.eks. Advokatfirmaet Jensen & Co.") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    )
                 )
 
                 Text(
@@ -581,7 +617,10 @@ fun Step3AnsogerScreen(
                     placeholder = { Text("F.eks. raadgiver@advokat.dk") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    )
                 )
 
                 Text(
@@ -596,7 +635,10 @@ fun Step3AnsogerScreen(
                     placeholder = { Text("F.eks. +45 12345678") },
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(8.dp),
-                    colors = OutlinedTextFieldDefaults.colors(focusedContainerColor = Color.White, unfocusedContainerColor = Color.White)
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedContainerColor = Color.White,
+                        unfocusedContainerColor = Color.White
+                    )
                 )
             }
         }
@@ -637,32 +679,60 @@ fun Step3AnsogerScreen(
 
                 Button(
                     onClick = {
-                        val isCvrOk = applicantType == ApplicantType.PRIVATPERSON || (cvrNumber.length == 8 && cvrNumber.all { it.isDigit() })
-                        if (name.isBlank() || street.isBlank() || postalCode.isBlank() || city.isBlank() || !isEmailValid(email) || !isCvrOk) {
+                        val isCvrOk =
+                            applicantType == ApplicantType.PRIVATPERSON ||
+                                    (cvrNumber.length == 8 && cvrNumber.all { it.isDigit() })
+
+                        if (
+                            name.isBlank() ||
+                            street.isBlank() ||
+                            postalCode.isBlank() ||
+                            city.isBlank() ||
+                            !isEmailValid(email) ||
+                            !isCvrOk
+                        ) {
                             showError = true
                         } else {
                             updateDraftState()
                             isLoading = true
+
                             coroutineScope.launch {
                                 try {
                                     val payload = ApplicantDto(
                                         id = null,
-                                        name = name,
-                                        cvrNumber = if (cvrNumber.isNotBlank()) cvrNumber else null,
+                                        name = name.trim(),
                                         address = draft.applicantAddress,
-                                        email = email
+                                        email = email.trim()
                                     )
-                                    RetrofitClient.api.createApplicant(payload)
+
+                                    val createdApplicant =
+                                        RetrofitClient.api.createApplicant(payload)
+
+                                    val applicantId = createdApplicant.id
+
+                                    if (applicantId == null || applicantId <= 0) {
+                                        throw Exception("Ansøgerens ID blev ikke modtaget fra API'et.")
+                                    }
+
+                                    // Gem ansøgerens database-ID
+                                    draft.applicantId = applicantId
+
+                                    // Gå videre til næste skærm
+                                    onNext()
+
                                 } catch (e: Exception) {
                                     e.printStackTrace()
+                                    showError = true
                                 } finally {
                                     isLoading = false
-                                    onNext()
                                 }
                             }
                         }
                     },
-                    modifier = Modifier.weight(1.2f).height(48.dp),
+                    enabled = !isLoading,
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .height(48.dp),
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = PvsNavy,
@@ -670,12 +740,20 @@ fun Step3AnsogerScreen(
                     )
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(color = Color.White, modifier = Modifier.size(18.dp))
+                        CircularProgressIndicator(
+                            color = Color.White,
+                            modifier = Modifier.size(18.dp)
+                        )
                     } else {
-                        Text("Validering ➔", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(
+                            "Validering ➔",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.sp
+                        )
                     }
                 }
             }
         }
     }
 }
+

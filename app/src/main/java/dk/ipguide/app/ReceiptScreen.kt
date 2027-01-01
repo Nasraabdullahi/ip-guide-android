@@ -27,6 +27,7 @@ fun ReceiptScreen(
 ) {
     var hasFetchedReceipt by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
+    var receiptData by remember { mutableStateOf<ReceiptDto?>(null) }
 
     Column(
         modifier = Modifier
@@ -95,8 +96,13 @@ fun ReceiptScreen(
                         Text("Henter fra backend...")
                         LaunchedEffect(Unit) {
                             try {
-                                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                                    PaymentRetrofitClient.api.getReceipt(draft.id)
+                                val journalToFetch = draft.journalNumber?.takeIf { it.isNotBlank() } ?: draft.id
+                                val result = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                                    PaymentRetrofitClient.api.getReceipt(journalToFetch)
+                                }
+                                receiptData = result
+                                if (result.journalNumber != null) {
+                                    draft.journalNumber = result.journalNumber
                                 }
                             } catch (_: Exception) {
                             }
@@ -122,14 +128,14 @@ fun ReceiptScreen(
                         Text("Kvitteringsoplysninger (Backend Verified)", fontWeight = FontWeight.Bold, color = PvsNavy, fontSize = 14.sp)
                         Divider(color = Color(0xFFE2E8F0))
 
-                        ReceiptRow(label = "Sags-/Journalnr:", value = "PVS-2026-62854")
+                        ReceiptRow(label = "Sags-/Journalnr:", value = receiptData?.journalNumber ?: draft.journalNumber ?: "Ikke angivet")
                         ReceiptRow(label = "Kladder-ID:", value = draft.id)
-                        ReceiptRow(label = "Modtaget dato:", value = draft.createdDate)
-                        ReceiptRow(label = "Ansøger:", value = draft.applicantName)
-                        ReceiptRow(label = "Mærkenavn:", value = draft.brandName)
+                        ReceiptRow(label = "Modtaget dato:", value = receiptData?.receivedDate ?: draft.createdDate)
+                        ReceiptRow(label = "Ansøger:", value = receiptData?.applicantName ?: draft.applicantName)
+                        ReceiptRow(label = "Mærkenavn:", value = receiptData?.trademarkName ?: draft.brandName)
                         ReceiptRow(label = "Beskyttelsesperiode:", value = "${draft.protectionYears} år")
-                        ReceiptRow(label = "Betalingsstatus:", value = "Faktura sendt til e-Boks")
-                        ReceiptRow(label = "Digital signatur:", value = "MitID godkendt (ref. #94821)")
+                        ReceiptRow(label = "Betalingsstatus:", value = receiptData?.paymentStatus ?: "Faktura sendt til e-Boks")
+                        ReceiptRow(label = "Digital signatur:", value = receiptData?.mitIdReference?.let { "MitID godkendt (ref. #$it)" } ?: "MitID godkendt (ref. #94821)")
                     }
                 }
             }

@@ -51,19 +51,17 @@ class IpGuideUnitTests {
         val paymentReq = PaymentRequestDto(
             applicationId = "31",
             applicantName = "Test",
-            amount = 3000.0,
             category = "PATENT",
             protectionYears = 10,
             isPaidNow = false
         )
         assertEquals("31", paymentReq.applicationId)
-        assertEquals(3000.0, paymentReq.amount, 0.01)
         assertFalse(paymentReq.isPaidNow)
     }
 
     @Test
     fun testTrademarkApplicationDtoSerialization() {
-        val applicant = ApplicantDto(id = 1, name = "John Doe", cvrNumber = "12345678", address = "Vej 1", email = "john@example.com")
+        val applicant = ApplicantDto(id = 1, name = "John Doe", address = "Vej 1", email = "john@example.com")
         val ipRights = IpRightsDto(type = "Trademark", brandName = "TestBrand", registrationNumber = "TM-001")
         val appDto = TrademarkApplicationDto(
             id = null,

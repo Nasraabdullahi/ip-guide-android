@@ -29,23 +29,41 @@ fun Step2KlasserScreen(
 
     var niceClassesList by remember { mutableStateOf<List<NiceClass>>(emptyList()) }
     var isLoading by remember { mutableStateOf(true) }
+    var apiError by remember { mutableStateOf<String?>(null) }
+
 
     LaunchedEffect(Unit) {
         try {
-            val apiClasses = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            isLoading = true
+            apiError = null
+
+            val apiClasses = kotlinx.coroutines.withContext(
+                kotlinx.coroutines.Dispatchers.IO
+            ) {
                 RetrofitClient.api.getApplicationClasses()
             }
-            if (apiClasses.isNotEmpty()) {
-                niceClassesList = apiClasses.map {
+
+            niceClassesList = apiClasses.mapNotNull { item ->
+                val number = item.classNumber
+
+                if (number != null && number > 0) {
                     NiceClass(
-                        classNumber = it.classNumber ?: 0,
-                        title = "Klasse ${it.classNumber ?: 0}",
-                        description = it.description ?: ""
+                        classNumber = number,
+                        title = "Klasse $number",
+                        description = item.description ?: ""
                     )
+                } else {
+                    null
                 }
             }
+
+            if (niceClassesList.isEmpty()) {
+                apiError = "API'et returnerede ingen gyldige Nice-klasser."
+            }
+
         } catch (e: Exception) {
             e.printStackTrace()
+            apiError = "${e.javaClass.simpleName}: ${e.message}"
             niceClassesList = emptyList()
         } finally {
             isLoading = false
@@ -231,6 +249,13 @@ fun Step2KlasserScreen(
                                     },
                                     colors = CheckboxDefaults.colors(checkedColor = PvsNavy)
                                 )
+                                apiError?.let { error ->
+                                    Text(
+                                        text = error,
+                                        color = Color.Red,
+                                        fontSize = 12.sp
+                                    )
+                                }
 
                                 Spacer(modifier = Modifier.width(8.dp))
 
@@ -253,6 +278,7 @@ fun Step2KlasserScreen(
                         }
                         Spacer(modifier = Modifier.height(8.dp))
                     }
+
                 }
             }
 

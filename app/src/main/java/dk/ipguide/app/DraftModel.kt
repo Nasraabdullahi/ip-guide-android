@@ -1,5 +1,7 @@
 package dk.ipguide.app
 
+import androidx.privacysandbox.ads.adservices.adid.AdId
+
 enum class DraftStatus(val label: String) {
     UNDER_UDARBEJDELSE("Under udarbejdelse"),
     KLAR_TIL_EKSPORT("Klar til eksport")
@@ -18,28 +20,37 @@ data class NiceClass(
 
 data class ApplicationDraft(
     val id: String = "VM-2026-${(100..999).random()}",
+    var applicantId: Int? = null,
+    var journalNumber: String? = null,
+
     var category: IpCategory = IpCategory.VAREMAERKE,
     var status: DraftStatus = DraftStatus.UNDER_UDARBEJDELSE,
+
     var brandName: String = "",
     var brandType: String = "Ordmærke (kun tekst)",
     var hasLogoImage: Boolean = false,
     var logoFileName: String? = null,
     var description: String = "",
+
     var selectedClasses: MutableList<Int> = mutableListOf(),
     var customGoodsServices: String = "",
+
     var applicantType: ApplicantType = ApplicantType.PRIVATPERSON,
     var applicantName: String = "",
     var cvrNumber: String = "",
     var applicantAddress: String = "",
     var applicantEmail: String = "",
+
     var hasRepresentative: Boolean = false,
     var representativeName: String = "",
     var representativeEmail: String = "",
     var representativePhone: String = "",
+
     var hasCorrespondenceAddress: Boolean = false,
     var correspondenceName: String = "",
     var correspondenceAddress: String = "",
     var correspondenceEmail: String = "",
+
     var protectionYears: Int = 5,
     var createdDate: String = "20. nov. 2026"
 ) {
